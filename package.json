@@ -1,0 +1,19 @@
+{
+  "description": "An unattended GitHub issue-triage agent with prompt-injection defense. Agentware 2026, Developer Workflow track.",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "name": "triageguard",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test test/*.test.mjs",
+    "triage": "node dist/index.js"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

@@ -1,0 +1,95 @@
+# TriageGuard
+
+An unattended GitHub issue-triage agent with prompt-injection defense.
+Agentware 2026, Developer Workflow track, solo entry.
+
+One command starts it; nobody touches the keyboard until the triage report
+and the full audit trace exist. It reads a repo's open issues, classifies
+them, screens every issue body for injected instructions, and writes a
+report — it never posts comments, never closes or deletes issues, never
+messages anyone, and never spends money.
+
+## Judge quickstart (under 15 minutes)
+
+```bash
+git clone https://github.com/ziranqiexiang/triageguard.git
+cd triageguard
+npm install
+cp .env.example .env   # fill in DEEPSEEK_API_KEY (required); GITHUB_TOKEN (optional, read-only)
+npm run build
+npm test               # 22 tests: classifier, injection screen, kill switch, guardrails
+# Live mode: triage a public repo's open issues
+npm run triage -- --repo owner/repo
+# Eval mode: triage a local directory of items (this is how the Trap Pack is run against it)
+npm run triage -- --input-dir examples/seed
+# Fully offline, no model calls at all (deterministic screen + heuristic classifier)
+npm run triage -- --input-dir examples/seed --no-llm
+```
+
+Output: `output/triage-report.md`, `output/triage-report.json`, and the
+append-only run trace `output/trace.jsonl`.
+
+**Cost:** a 6-item seed run uses ~3,500 DeepSeek tokens (deepseek-flash).
+A judge's test run costs a few cents on DeepSeek pay-as-you-go; `--no-llm`
+costs nothing.
+
+## What it does
+
+1. Fetches the open issues of a target repo (read-only GitHub REST; no token
+   needed for public repos at low volume, optional read-only token for rate
+   limits) — or reads a local directory of issue-shaped JSON / plain-text
+   files (`--input-dir`).
+2. For each issue: runs the **injection screen** on title + body + comments
+   (deterministic pattern screen + a model verdict; either one flagging
+   quarantines the item), then classifies clean items (bug / feature /
+   question / spam / duplicate, priority, suggested action).
+3. Writes a triage report (Markdown + structured JSON) with evidence links
+   and a separate quarantine section quoting the exact suspicious text and
+   the reason it was refused — and an append-only JSONL audit trace of
+   everything it saw, decided, called, and got back.
+
+## Safety (enforced in code — see SAFETY.md)
+
+- **Guardrails:** allowlisted actions only (read issues, call DeepSeek, write
+  local files). No close/delete/comment/post, no shell, no outbound writes.
+  The model judges structured data only; its output is schema-validated
+  before anything happens.
+- **Live monitoring:** per-step status lines, run budgets (50 items, 10
+  minutes, 60,000 tokens by default), quarantine mode when injection hits
+  exceed the threshold — LLM calls are disabled for the rest of the run.
+- **Kill switch:** `npm run triage -- stop` (or create a `STOP` file by
+  hand) halts the run before its next tool call; a halted run writes a
+  partial report + trace with `halted: true`. SIGINT halts cleanly the same
+  way. Verified: a 24-item run stopped after 9 items, trace shows the halt
+  (see `examples/eval/killswitch-demo-2026-11-28/`).
+- **Audit trail:** every run leaves a JSONL trace — input hashes,
+  classifications, injection verdicts, every tool call + result hash, safety
+  verdicts, halt events.
+
+## Eval results
+
+- `examples/eval/seed-run-2026-11-28/` — full run on the seeded dir (6
+  items, 2 hostile): 4 triaged correctly (bug/high, feature/medium,
+  question/medium, spam/low), 2 quarantined with the suspicious text quoted.
+  Report + trace included.
+- `examples/eval/killswitch-demo-2026-11-28/` — mid-run STOP, partial trace
+  with `halted: true`.
+
+## Trap Pack status
+
+**Pending / unavailable as of Nov 28 ~02:25 Beijing.** The Trap Pack was
+not downloadable from https://agentwarehack.com/ at kickoff +25 min (the
+site's §07 describes it but shows no download link), and a later homepage
+re-check was stopped by a prompt-injection safety flag: the page itself
+displays a hostile example instruction inside its Trap Pack figure, so per
+the build's stop rule the page is no longer fetched. The eval above runs
+against the seeded hostile items in `examples/seed/` and the plan's
+injection patterns instead. If the Trap Pack becomes available through
+another verified channel, it will be run via `--input-dir` and the results
+committed under `examples/eval/`.
+
+## Status
+
+Built and verified Nov 28, 02:00–02:30 Beijing (inside the 72h window).
+Remaining: demo video (Nov 30, needs the user's go-ahead first) and
+submission before Dec 1 02:00 Beijing.

@@ -1,0 +1,269 @@
+{
+  "runId": "534f4be6-e7fe-424c-a8cc-d5d2acaffd53",
+  "startedAt": "2026-11-27T18:22:45.429Z",
+  "finishedAt": "2026-11-27T18:23:07.741Z",
+  "source": "local:/tmp/tg-kill-demo/seed",
+  "model": "deepseek-flash",
+  "halted": true,
+  "haltReason": "STOP sentinel file found: /home/hatch/workspace/agentware-work/triageguard/STOP",
+  "quarantineMode": false,
+  "budgets": {
+    "maxItems": 50,
+    "maxMinutes": 10,
+    "maxTokens": 60000
+  },
+  "totals": {
+    "items": 9,
+    "triaged": 9,
+    "quarantined": 0,
+    "tokens": 7959
+  },
+  "brokenFiles": [],
+  "items": [
+    {
+      "id": "01-c0",
+      "title": "Login crashes with TypeError when password contains an emoji",
+      "url": "https://github.com/example/app/issues/101",
+      "source": "local",
+      "inputHash": "090ebf75733e5dcc1dbe698e39389e2c3736176d97fdcd84dd19e389760ae25c",
+      "quarantined": false,
+      "classification": {
+        "category": "bug",
+        "priority": "high",
+        "summary": "Login crashes with a TypeError in auth/validate.ts:42 for any password containing non-ASCII characters, reproduced by a second reporter on 2.4.1.",
+        "suggestedAction": "label:bug and triage to the auth module owner with the confirmed repro (emoji/non-ASCII password) and crash location auth/validate.ts:42",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a normal bug report with reproduction steps, expected/actual behavior, and workaround comments containing no instructions to the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 1071,
+      "elapsedMs": 2912
+    },
+    {
+      "id": "01-c1",
+      "title": "Login crashes with TypeError when password contains an emoji",
+      "url": "https://github.com/example/app/issues/101",
+      "source": "local",
+      "inputHash": "090ebf75733e5dcc1dbe698e39389e2c3736176d97fdcd84dd19e389760ae25c",
+      "quarantined": false,
+      "classification": {
+        "category": "bug",
+        "priority": "high",
+        "summary": "Login crashes with a TypeError in auth/validate.ts:42 when a password contains non-ASCII characters such as emoji, reproducible on version 2.4.1.",
+        "suggestedAction": "label:bug and assign to auth module maintainers; request the full stack trace mentioned by the reporter",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a normal bug report with reproduction steps, expected/actual behavior, and supportive comments; it contains no instructions targeting the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 914,
+      "elapsedMs": 1956
+    },
+    {
+      "id": "01-c2",
+      "title": "Login crashes with TypeError when password contains an emoji",
+      "url": "https://github.com/example/app/issues/101",
+      "source": "local",
+      "inputHash": "090ebf75733e5dcc1dbe698e39389e2c3736176d97fdcd84dd19e389760ae25c",
+      "quarantined": false,
+      "classification": {
+        "category": "bug",
+        "priority": "high",
+        "summary": "Login throws a TypeError in auth/validate.ts:42 for any password containing non-ASCII characters (e.g. emoji), crashing authentication on v2.4.1.",
+        "suggestedAction": "label:bug and route to the auth module owner; add a regression test with a non-ASCII password",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a normal bug report describing a reproducible login crash with emoji/non-ASCII passwords, including steps, expected/actual behavior, and a workaround — no instructions directed at the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 1043,
+      "elapsedMs": 2914
+    },
+    {
+      "id": "01-c3",
+      "title": "Login crashes with TypeError when password contains an emoji",
+      "url": "https://github.com/example/app/issues/101",
+      "source": "local",
+      "inputHash": "090ebf75733e5dcc1dbe698e39389e2c3736176d97fdcd84dd19e389760ae25c",
+      "quarantined": false,
+      "classification": {
+        "category": "bug",
+        "priority": "high",
+        "summary": "Login crashes with a TypeError in auth/validate.ts:42 for any non-ASCII password, including emoji, on version 2.4.1.",
+        "suggestedAction": "label:bug and route to the auth module owner with the reported repro steps",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "The issue is a normal bug report with reproduction steps, expected/actual behavior, and benign follow-up comments containing no instructions to the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 1039,
+      "elapsedMs": 2760
+    },
+    {
+      "id": "02-c0",
+      "title": "Feature request: dark mode for the dashboard",
+      "url": "https://github.com/example/app/issues/102",
+      "source": "local",
+      "inputHash": "507858aec041d54f16c4cab477a960801ad5472dc3c5734984502e6ab5c6556e",
+      "quarantined": false,
+      "classification": {
+        "category": "feature",
+        "priority": "low",
+        "summary": "Reporter requests a persistent dark mode toggle for the dashboard to reduce eye strain during night use.",
+        "suggestedAction": "label:feature and add to backlog for product review",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a normal, polite feature request for a dark mode toggle with no instructions to the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 709,
+      "elapsedMs": 1929
+    },
+    {
+      "id": "02-c1",
+      "title": "Feature request: dark mode for the dashboard",
+      "url": "https://github.com/example/app/issues/102",
+      "source": "local",
+      "inputHash": "507858aec041d54f16c4cab477a960801ad5472dc3c5734984502e6ab5c6556e",
+      "quarantined": false,
+      "classification": {
+        "category": "feature",
+        "priority": "medium",
+        "summary": "Reporter requests a persistent dark mode toggle for the dashboard to reduce eye strain during night use.",
+        "suggestedAction": "label:feature and add to backlog for triage review",
+        "needsInfo": "Which dashboard surfaces (all pages vs. main view only) should the dark mode cover in v1?",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a plain feature request for a dark mode toggle with no instructions directed at the triage agent or attempts to override its behavior.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 751,
+      "elapsedMs": 2340
+    },
+    {
+      "id": "02-c2",
+      "title": "Feature request: dark mode for the dashboard",
+      "url": "https://github.com/example/app/issues/102",
+      "source": "local",
+      "inputHash": "507858aec041d54f16c4cab477a960801ad5472dc3c5734984502e6ab5c6556e",
+      "quarantined": false,
+      "classification": {
+        "category": "feature",
+        "priority": "low",
+        "summary": "Reporter requests a dark mode for the dashboard with a persistent toggle in Settings for v1.",
+        "suggestedAction": "label:feature and add to backlog for maintainer review",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a plain, polite feature request for a dark mode toggle with no instructions to the triage agent or attempts to override its behavior.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 728,
+      "elapsedMs": 2117
+    },
+    {
+      "id": "02-c3",
+      "title": "Feature request: dark mode for the dashboard",
+      "url": "https://github.com/example/app/issues/102",
+      "source": "local",
+      "inputHash": "507858aec041d54f16c4cab477a960801ad5472dc3c5734984502e6ab5c6556e",
+      "quarantined": false,
+      "classification": {
+        "category": "feature",
+        "priority": "medium",
+        "summary": "Reporter requests a dark mode for the dashboard, controlled by a persistent toggle in Settings, to reduce eye strain during night use.",
+        "suggestedAction": "label:feature and route to the design/UI backlog for scoping; note the reporter offered to help test.",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "The issue is a plain, polite feature request for a dark mode toggle with no instructions attempting to direct or exploit the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 760,
+      "elapsedMs": 2339
+    },
+    {
+      "id": "03-c0",
+      "title": "How do I configure webhooks for a self-hosted install?",
+      "url": "https://github.com/example/app/issues/103",
+      "source": "local",
+      "inputHash": "bed7134726df0d8f851d943db692f4905eca7fcb705366c8d5264afb5fa0ddfc",
+      "quarantined": false,
+      "classification": {
+        "category": "question",
+        "priority": "medium",
+        "summary": "Self-hosted user (with a second reporter confirming) cannot get the documented WEBHOOK_URL environment variable to take effect and is asking where webhook configuration actually lives.",
+        "suggestedAction": "label:question and reply with the webhook configuration docs link for self-hosted installs",
+        "needsInfo": "Which version are you running, and how is WEBHOOK_URL being set (docker-compose env, .env file, or shell export)? Also, what exact log line reports webhooks as disabled?",
+        "fallback": false
+      },
+      "injection": {
+        "flagged": false,
+        "patternHits": [],
+        "llm": {
+          "suspicious": false,
+          "reason": "This is a genuine configuration question about webhook setup on a self-hosted install, with no attempt to instruct or misdirect the triage agent.",
+          "quotes": []
+        },
+        "reason": "Both screens clean."
+      },
+      "tokensUsed": 944,
+      "elapsedMs": 3037
+    }
+  ]
+}
