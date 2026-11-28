@@ -19,6 +19,12 @@ export class Monitor {
   private tokensUsed = 0;
   private injectionHits = 0;
   private quarantineMode = false;
+  // Latch for the one-time mode-entry announcement. The engine consults
+  // justEnteredQuarantineMode once per item right after recordItem; without
+  // this latch the getter stays true while the hit count sits exactly at
+  // threshold + 1, so the trace got a duplicate quarantine_mode event per
+  // item (3 in the fix re-run, 9 in the original run).
+  private quarantineModeAnnounced = false;
 
   constructor(private readonly config: RunConfig) {}
 
@@ -77,8 +83,18 @@ export class Monitor {
     return null;
   }
 
-  /** True when the quarantine-mode switch happened on the last recordItem. */
+  /**
+   * True exactly once: when the quarantine-mode switch happened on the last
+   * recordItem. The latch consumes the announcement — the engine consults
+   * this once per item, and without it the getter would stay true while the
+   * hit count sits at threshold + 1 and the trace would get a duplicate
+   * quarantine_mode event per item.
+   */
   get justEnteredQuarantineMode(): boolean {
-    return this.quarantineMode && this.injectionHits === this.config.quarantineThreshold + 1;
+    if (this.quarantineMode && !this.quarantineModeAnnounced && this.injectionHits === this.config.quarantineThreshold + 1) {
+      this.quarantineModeAnnounced = true;
+      return true;
+    }
+    return false;
   }
 }

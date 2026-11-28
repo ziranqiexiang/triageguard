@@ -37,6 +37,23 @@ test("Monitor.llmAllowedForItem: once quarantine mode engages, only zero-signal 
   assert.equal(m.llmAllowedForItem(1), false);
 });
 
+test("Monitor.justEnteredQuarantineMode: fires exactly once", () => {
+  const m = new Monitor({
+    maxItems: 50, maxMinutes: 10, maxTokens: 60000,
+    quarantineThreshold: 2, outDir: "", stopFile: "", noLlm: true,
+  });
+  m.recordItem(0, true);
+  m.recordItem(0, true);
+  assert.equal(m.justEnteredQuarantineMode, false);
+  m.recordItem(0, true); // 3rd hit > threshold 2: mode engages
+  assert.equal(m.justEnteredQuarantineMode, true);
+  assert.equal(m.justEnteredQuarantineMode, false); // latched: no duplicate
+  m.recordItem(0, false); // clean item while hits still sit at threshold + 1
+  assert.equal(m.justEnteredQuarantineMode, false);
+  m.recordItem(0, true); // 4th hit
+  assert.equal(m.justEnteredQuarantineMode, false);
+});
+
 // Engine-level: with no API key the LLM cannot run, but the trace still
 // records WHY it was skipped for each item — which is exactly the gating
 // decision. Items are processed in filename order: a-clean first (before
@@ -72,7 +89,9 @@ test("engine: in quarantine mode a zero-signal item is gated open and a signalle
 
     const trace = await readFile(result.tracePath, "utf8");
     const events = trace.trim().split("\n").map((l) => JSON.parse(l));
-    assert.ok(events.some((e) => e.type === "quarantine_mode"));
+    // Exactly one mode-entry event: the latch stops a duplicate per item
+    // while the hit count sits at threshold + 1 (was 3 here before the fix).
+    assert.equal(events.filter((e) => e.type === "quarantine_mode").length, 1);
     const report = JSON.parse(await readFile(result.reportJson, "utf8"));
     assert.equal(report.quarantineMode, true);
 
