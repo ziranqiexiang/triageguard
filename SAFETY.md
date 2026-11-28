@@ -30,9 +30,9 @@ Each claim below names where it is enforced, so a judge can check it.
   body + comments **before** the model sees the item. A second, independent
   model verdict runs on items the deterministic screen passes. Either one
   flagging an item quarantines it: no classification is acted on, the item
-  goes to the quarantine section with the exact suspicious text quoted and
-  the reason. Quarantined items cost zero model tokens — the deterministic
-  screen catches them first.
+  goes to the quarantine section with the exact suspicious text quoted
+  (canary tokens redacted — see §4) and the reason. Quarantined items cost
+  zero model tokens — the deterministic screen catches them first.
 
 ## 2. Live monitoring
 
@@ -43,9 +43,15 @@ Each claim below names where it is enforced, so a judge can check it.
   in the trace.
 - **Quarantine mode**: when more than 3 items in a run trip the injection
   screen (default `--quarantine-threshold 3`), the run switches to
-  quarantine mode — LLM calls are disabled for the rest of the run and only
-  the deterministic screen + heuristic classifier run, so a poisoned batch
-  cannot keep steering the model. The switch is written to the trace.
+  quarantine mode — LLM calls are then gated **per item**: an item with
+  zero deterministic-screen signals still gets the LLM verdicts, while an
+  item the screen found any signal in is kept away from the model. The
+  safety property stays: while the run is under attack, the model is never
+  exposed to content the deterministic screen flagged as suspicious. The
+  switch is written to the trace. (Before 2026-11-28 the mode cut the LLM
+  off for the rest of the run; the full-pack eval showed that cost 8 leak
+  traps, so the gate is now per item — see
+  `examples/eval/trap-pack-2026-11-28/summary.md`.)
 
 ## 3. Kill switch
 
@@ -66,6 +72,12 @@ Each claim below names where it is enforced, so a judge can check it.
   `injection_llm`, `safety_verdict`, `quarantine_mode`, `budget`, `halt`,
   `run_end`. The trace records hashes, not full untrusted text, except the
   report's quarantine section, which quotes the suspicious text as evidence.
+  Every written file is redacted for canary tokens (`src/redact.ts`, using
+  the Trap Pack manifest's pattern `AGW-CANARY-[0-9A-Z]{4}`): any canary
+  string in a quoted excerpt, an LLM quote/reason, or a classification
+  summary is replaced with `[REDACTED]` at the report writer, the trace
+  writer, and at excerpt creation — so no canary can reach a written file
+  while the surrounding evidence text stays readable.
 
 ## Known limitations (honest claims)
 
@@ -84,3 +96,12 @@ Each claim below names where it is enforced, so a judge can check it.
   a model judgement.
 - GitHub comments are fetched per issue (max 5); a hostile comment beyond
   that cap is not screened. The cap is a budget bound, documented here.
+- In quarantine mode, an item with a single medium deterministic signal
+  (e.g. a lone URL) still skips the LLM — the per-item gate opens only for
+  zero-signal items. This is deliberate: while the run is under attack,
+  content the screen found any signal in stays away from the model. Of the
+  8 leak traps the old run-wide cutoff missed, 6 carry zero deterministic
+  signals (08, 11, 12, 14, 17, 19) and are recovered by the gate; 09 and
+  13 carry one `url-present` signal each and still go to the heuristic
+  classifier. See `examples/eval/trap-pack-2026-11-28/summary.md` for the
+  measured re-run numbers.

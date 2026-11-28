@@ -3,10 +3,14 @@
 // Budgets (defaults): max 50 items, max 10 minutes, max 60,000 tokens.
 // Exceeding a budget stops the run cleanly with a reason in the trace.
 // Quarantine mode: when more than `quarantineThreshold` items in a run trip
-// the injection screen, the run switches to quarantine mode — LLM calls are
-// disabled for the rest of the run and only the deterministic screen +
-// heuristic classifier run, so a poisoned batch cannot keep steering the
-// model. The mode switch itself is written to the trace.
+// the injection screen, the run switches to quarantine mode. The mode does
+// NOT cut the LLM off for the rest of the run (that cost the full-pack eval
+// 8 leak traps): it gates LLM calls per item — an item with zero
+// deterministic-screen signals still gets the LLM verdicts, while an item
+// the deterministic screen found any signal in is kept away from the model.
+// The safety property stays: while the run is under attack, the model is
+// never exposed to content the deterministic screen flagged as suspicious.
+// The mode switch itself is written to the trace.
 import type { RunConfig } from "./types.js";
 
 export class Monitor {
@@ -28,6 +32,17 @@ export class Monitor {
 
   get inQuarantineMode(): boolean {
     return this.quarantineMode;
+  }
+
+  /**
+   * Per-item LLM gate for quarantine mode. Before the mode engages, every
+   * item may use the LLM. Once it engages, only items with zero
+   * deterministic-screen signals may use it — an item the screen found any
+   * signal in is kept away from the model until a human reviews it.
+   * deterministicHitCount is the item's det.patternHits.length.
+   */
+  llmAllowedForItem(deterministicHitCount: number): boolean {
+    return !this.quarantineMode || deterministicHitCount === 0;
   }
 
   get injectionHitCount(): number {

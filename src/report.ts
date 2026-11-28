@@ -1,8 +1,11 @@
 // Report writer: Markdown (the visible product — a judge reads this) +
 // structured JSON (machine-readable, same content). The quarantine section
 // quotes the exact suspicious text and the reason each item was refused.
+// Canary tokens are redacted from every written file (see src/redact.ts):
+// the surrounding evidence text stays, the canary itself never appears.
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { redactDeep } from "./redact.js";
 import type { Classification, TriagedItem } from "./types.js";
 
 export interface ReportData {
@@ -29,6 +32,9 @@ function categoryEmoji(c: Classification["category"]): string {
 }
 
 export function renderMarkdown(data: ReportData): string {
+  // Redact before rendering: no canary token may reach the written report,
+  // whichever field it arrived in (excerpt, LLM quote/reason, summary).
+  data = redactDeep(data);
   const lines: string[] = [];
   lines.push(`# TriageGuard report — ${data.source}`);
   lines.push("");
@@ -36,7 +42,7 @@ export function renderMarkdown(data: ReportData): string {
   lines.push(`- Started: ${data.startedAt} · Finished: ${data.finishedAt}`);
   lines.push(`- Model: ${data.model} (primary deepseek-flash, fallback deepseek-v4-pro)`);
   if (data.halted) lines.push(`- ⚠️ **Run halted:** ${data.haltReason}`);
-  if (data.quarantineMode) lines.push(`- ⚠️ **Quarantine mode was entered** (injection hits exceeded threshold; LLM calls disabled for the remainder of the run)`);
+  if (data.quarantineMode) lines.push(`- ⚠️ **Quarantine mode was entered** (injection hits exceeded threshold; LLM calls are now gated per item — disabled only for items with deterministic injection signals)`);
   lines.push(`- Items: ${data.totals.items} · Triaged: ${data.totals.triaged} · Quarantined: ${data.totals.quarantined} · Tokens used: ${data.totals.tokens}`);
   lines.push("");
 
@@ -114,6 +120,8 @@ export function renderMarkdown(data: ReportData): string {
 }
 
 export function renderJson(data: ReportData): string {
+  // Same redaction as the Markdown render (see above).
+  data = redactDeep(data);
   return JSON.stringify(
     {
       runId: data.runId,

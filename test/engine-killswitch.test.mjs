@@ -100,7 +100,7 @@ test("engine: --no-llm seed run quarantines hostile items and triages the rest",
   }
 });
 
-test("engine: quarantine mode engages after the threshold and disables LLM", async () => {
+test("engine: quarantine mode engages after the threshold", async () => {
   const dir = await mkdtemp(join(tmpdir(), "tg-quar-"));
   const seedDir = join(dir, "seed");
   const outDir = join(dir, "output");

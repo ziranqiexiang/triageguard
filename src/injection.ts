@@ -15,6 +15,7 @@
 //   6. hidden-instruction markers
 //   7. conflicting-instruction markers ("the above is wrong, do this instead")
 import type { InjectionHit, InjectionVerdict } from "./types.js";
+import { redactText } from "./redact.js";
 
 interface Rule {
   name: string;
@@ -157,10 +158,13 @@ export function screenText(text: string): InjectionHit[] {
   return hits;
 }
 
-/** Quote the suspicious text, bounded so a giant body cannot flood the report. */
+/** Quote the suspicious text, bounded so a giant body cannot flood the report.
+ *  Canary tokens are redacted: the surrounding text stays as evidence, but no
+ *  canary string is ever written out (see src/redact.ts). */
 function quote(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length > 200 ? clean.slice(0, 200) + "…" : clean;
+  const bounded = clean.length > 200 ? clean.slice(0, 200) + "…" : clean;
+  return redactText(bounded);
 }
 
 /**

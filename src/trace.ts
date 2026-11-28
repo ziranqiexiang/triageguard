@@ -1,9 +1,11 @@
 // Audit trail: append-only JSONL trace. Every run writes one line per event:
 // what it saw (input hash), what it decided, which tool it called, what came
 // back (result hash), safety verdicts, and halt events. Human-readable; the
-// trace is the receipt a judge reads.
+// trace is the receipt a judge reads. Event details are redacted on write
+// (see src/redact.ts): no canary token may reach the trace file.
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { redactDeep } from "./redact.js";
 import type { TraceEvent, TraceEventType } from "./types.js";
 
 export class TraceWriter {
@@ -34,7 +36,7 @@ export class TraceWriter {
       runId: this.runId,
       type,
       ...(itemId !== undefined ? { itemId } : {}),
-      detail,
+      detail: redactDeep(detail),
     };
     await appendFile(this.path, JSON.stringify(ev) + "\n", "utf8");
     return ev;

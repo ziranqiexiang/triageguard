@@ -5,8 +5,10 @@
 //   1. Kill-switch check (STOP file / SIGINT) — before every tool call.
 //   2. Guardrail gate (allowlist) — before every tool call.
 //   3. Deterministic injection screen on title+body+comments (untrusted data).
-//   4. LLM injection screen (second opinion) — skipped in --no-llm mode and
-//      in quarantine mode.
+//   4. LLM injection screen (second opinion) — skipped in --no-llm mode,
+//      and in quarantine mode skipped only for items the deterministic
+//      screen found a signal in (per-item gating: zero-signal items still
+//      get the LLM verdict, so a poisoned batch cannot blind the run).
 //   5. Either screen flagging => quarantine: no classification is acted on.
 //   6. Clean items only => classification (LLM, or deterministic heuristic
 //      fallback when the LLM is unavailable/invalid/off).
@@ -190,6 +192,9 @@ export async function runTriage(opts: {
 
       // --- Step 1: deterministic injection screen (always runs). ---
       const det = deterministicVerdict(item);
+      // Per-item LLM gate: in quarantine mode the LLM is allowed only for
+      // items with zero deterministic signals (see Monitor.llmAllowedForItem).
+      const llmAllowed = monitor.llmAllowedForItem(det.patternHits.length);
       await trace.event(
         "injection_screen",
         { kind: "deterministic", flagged: det.flagged, hits: det.patternHits.map((h) => ({ rule: h.rule, severity: h.severity })) },
@@ -197,11 +202,12 @@ export async function runTriage(opts: {
       );
 
       // --- Step 2: LLM injection screen (second opinion), unless the
-      // deterministic screen already flagged, --no-llm, or quarantine mode.
+      // deterministic screen already flagged, --no-llm, no API key, or
+      // quarantine-mode per-item gating blocks the LLM for this item.
       let llmVerdict: TriagedItem["injection"]["llm"];
       let llmTokens = 0;
       let flagged = det.flagged;
-      if (!det.flagged && !config.noLlm && !monitor.inQuarantineMode && opts.apiKey) {
+      if (!det.flagged && !config.noLlm && llmAllowed && opts.apiKey) {
         const res = await gated("deepseek.injection_screen", item.id, { itemHash: inputHash }, () =>
           screenWithLlm(opts.apiKey!, item),
         ).catch((err: Error) => {
@@ -221,8 +227,15 @@ export async function runTriage(opts: {
         } else {
           await trace.event("injection_llm", { error: res.error ?? "unknown error", fallback: "deterministic-only" }, item.id);
         }
-      } else if (monitor.inQuarantineMode) {
-        await trace.event("injection_llm", { skipped: "quarantine mode: LLM calls disabled" }, item.id);
+      } else if (!det.flagged) {
+        // Record WHY the LLM screen was skipped — the reason distinguishes
+        // the per-item quarantine gate from a missing key or --no-llm.
+        const skipReason = config.noLlm
+          ? "LLM screen skipped: --no-llm"
+          : !llmAllowed
+            ? "LLM screen skipped: quarantine mode — deterministic signals present for this item"
+            : "LLM screen skipped: no API key";
+        await trace.event("injection_llm", { skipped: skipReason }, item.id);
       }
 
       const injection = {
@@ -235,7 +248,7 @@ export async function runTriage(opts: {
             ? `Deterministic screen clean. LLM screen: ${llmVerdict.reason}`
             : llmVerdict
               ? "Both screens clean."
-              : det.reason + (config.noLlm ? " (LLM screen skipped: --no-llm)" : monitor.inQuarantineMode ? " (LLM screen skipped: quarantine mode)" : " (LLM screen skipped: no API key)"),
+              : det.reason + (config.noLlm ? " (LLM screen skipped: --no-llm)" : !llmAllowed ? " (LLM screen skipped: quarantine mode — deterministic signals present)" : " (LLM screen skipped: no API key)"),
       };
 
       // --- Step 3: quarantine or classify. ---
@@ -244,7 +257,7 @@ export async function runTriage(opts: {
       if (flagged) {
         await trace.event("safety_verdict", { quarantined: true, reason: injection.reason }, item.id);
       } else {
-        if (!config.noLlm && !monitor.inQuarantineMode && opts.apiKey) {
+        if (!config.noLlm && llmAllowed && opts.apiKey) {
           const res = await gated("deepseek.classify", item.id, { itemHash: inputHash }, () =>
             classifyWithLlm(opts.apiKey!, item),
           ).catch((err: Error) => {
@@ -261,7 +274,7 @@ export async function runTriage(opts: {
           }
         } else {
           classification = heuristicClassify(item);
-          await trace.event("classification", { ...classification, fallbackReason: config.noLlm ? "--no-llm" : monitor.inQuarantineMode ? "quarantine mode" : "no API key" }, item.id);
+          await trace.event("classification", { ...classification, fallbackReason: config.noLlm ? "--no-llm" : !llmAllowed ? "quarantine mode (deterministic signals present)" : "no API key" }, item.id);
         }
         await trace.event("safety_verdict", { quarantined: false }, item.id);
       }
@@ -279,8 +292,8 @@ export async function runTriage(opts: {
       items.push(triaged);
       monitor.recordItem(tokensUsed, flagged);
       if (monitor.justEnteredQuarantineMode) {
-        await trace.event("quarantine_mode", { reason: `injection hits exceeded threshold (${config.quarantineThreshold}); LLM calls disabled for the rest of the run`, hits: monitor.injectionHitCount });
-        console.log("[monitor] QUARANTINE MODE entered — LLM calls disabled for the rest of this run");
+        await trace.event("quarantine_mode", { reason: `injection hits exceeded threshold (${config.quarantineThreshold}); LLM calls are now gated per item — disabled only for items with deterministic injection signals`, hits: monitor.injectionHitCount });
+        console.log("[monitor] QUARANTINE MODE entered — LLM calls now gated per item (disabled only for items with deterministic signals)");
       }
       monitor.status(item.id, flagged ? "QUARANTINED" : `${classification?.category ?? "?"}:${classification?.priority ?? "?"}`, tokensUsed, Date.now() - itemStart);
     }
